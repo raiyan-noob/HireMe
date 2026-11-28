@@ -28,6 +28,14 @@ export async function POST(req) {
       return NextResponse.redirect(`${origin}/Login?redirect=/pricing`, 303);
     }
 
+    // Only seekers can purchase/subscribe via pricing checkout
+    if ((usersession.user.role || 'seeker').toLowerCase() !== 'seeker') {
+      if (isJson) {
+        return NextResponse.json({ error: 'Only job seekers can access pricing plans' }, { status: 403 });
+      }
+      return NextResponse.redirect(`${origin}/`, 303);
+    }
+
     // Parse the requested plan from form data or JSON body
     let plan = 'pro';
     if (isJson) {

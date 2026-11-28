@@ -2,21 +2,33 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
 import { getUserPlanStatus } from "@/lib/actions/payment";
 
 function PricingContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const canceled = searchParams?.get("canceled") === "true";
   const infoParam = searchParams?.get("info");
 
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const user = session?.user;
+  const userRole = (user?.role || "seeker").toLowerCase();
+  const isSeeker = !!user && userRole === "seeker";
   const [userPlanData, setUserPlanData] = useState(null);
 
   useEffect(() => {
-    if (!user?.email) return;
+    if (isPending) return;
+    if (!user) {
+      router.replace("/Login?redirect=/pricing");
+    } else if (!isSeeker) {
+      router.replace("/");
+    }
+  }, [isPending, user, isSeeker, router]);
+
+  useEffect(() => {
+    if (!isSeeker || !user?.email) return;
 
     let isMounted = true;
     getUserPlanStatus(user.email).then((data) => {
@@ -28,7 +40,7 @@ function PricingContent() {
     return () => {
       isMounted = false;
     };
-  }, [user?.email]);
+  }, [isSeeker, user?.email]);
 
   // Determine user's active plan: "premium" | "pro" | "normal"
   const currentPlan = (
@@ -44,6 +56,19 @@ function PricingContent() {
   const isPro = currentPlan === "pro";
   const isPremium = currentPlan === "premium";
   const isNormal = !isPro && !isPremium;
+
+  if (isPending || !isSeeker) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-zinc-950">
+        <div className="flex flex-col items-center gap-3 text-slate-500 dark:text-zinc-400">
+          <div className="w-8 h-8 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
+          <p className="text-xs font-medium">
+            {isPending ? "Verifying access..." : "Redirecting..."}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const plans = [
     {

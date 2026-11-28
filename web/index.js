@@ -54,7 +54,7 @@ app.use('/users', userRoutes(users));
 // Job routes
 app.use('/jobs', jobRoutes(jobs));
 // Application routes
-app.use('/applications', appRoutes(applications, users));
+app.use('/applications', appRoutes(applications, users, jobs));
 // Saved Jobs routes
 app.use('/saved', savedRoutes(savedJobs));
 

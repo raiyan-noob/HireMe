@@ -69,6 +69,54 @@ export const getApplicationsCount = async (email = "", jobId = "") => {
 };
 
 
+export const getEmployerApplications = async (employerEmail, jobId = "") => {
+  try {
+    const url = new URL(`${Base_URL}/applications`);
+    if (employerEmail) url.searchParams.append("employerEmail", employerEmail);
+    if (jobId) url.searchParams.append("jobId", jobId);
+
+    const response = await fetch(url.toString(), {
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err?.error || `Server returned error (${response.status})`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Failed to fetch employer applications:", error);
+    throw error;
+  }
+};
+
+export const updateApplicationStatus = async (applicationId, status, employerNote = undefined) => {
+  try {
+    const body = {};
+    if (status !== undefined) body.status = status;
+    if (employerNote !== undefined) body.employerNote = employerNote;
+
+    const response = await fetch(`${Base_URL}/applications/${applicationId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err?.error || `Server returned error (${response.status})`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Failed to update application status:", error);
+    throw error;
+  }
+};
+
 export const withdrawApplication = async (applicationId) => {
   try {
     const response = await fetch(`${Base_URL}/applications/${applicationId}`, {

@@ -53,6 +53,10 @@ export default async function SuccessPage({ searchParams }) {
     return redirect(`/Login?redirect=/pricing/success?session_id=${encodeURIComponent(session_id)}`);
   }
 
+  if ((loggedInUser.role || 'seeker').toLowerCase() !== 'seeker') {
+    return redirect('/');
+  }
+
   // 3. Verify payment in backend & activate subscription facilities
   let verifyResult = null;
   let verifyError = null;
