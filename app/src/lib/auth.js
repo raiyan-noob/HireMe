@@ -2,7 +2,7 @@ import dns from "node:dns";
 import { betterAuth } from "better-auth";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-
+import { admin } from "better-auth/plugins"
 // Fix querySrv ECONNREFUSED on local ISP DNS
 try {
   dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1"]);
@@ -68,6 +68,9 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     },
   },
+  plugins: [
+    admin(),
+  ],
   database: mongodbAdapter(db, {
     client,
   }),

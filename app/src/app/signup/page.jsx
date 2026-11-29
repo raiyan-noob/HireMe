@@ -209,7 +209,7 @@ const SignUpPage = () => {
           )}
 
           {/* Account Role Selector (Job Seeker vs Employer vs Admin) */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-6">
             {/* Candidate Role Card */}
             <button
               type="button"
@@ -280,39 +280,7 @@ const SignUpPage = () => {
               </div>
             </button>
 
-            {/* Admin Role Card */}
-            <button
-              type="button"
-              onClick={() => setRole("admin")}
-              className={`p-3 sm:p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                role === "admin"
-                  ? "bg-violet-50/70 border-violet-500 text-violet-900 dark:bg-violet-950/40 dark:border-violet-400 dark:text-violet-100 shadow-sm shadow-violet-500/10 ring-2 ring-violet-500/20"
-                  : "bg-slate-50/80 dark:bg-zinc-800/60 border-slate-200 dark:border-zinc-700/80 text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div
-                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center ${
-                    role === "admin"
-                      ? "bg-violet-600 text-white"
-                      : "bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300"
-                  }`}
-                >
-                  <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg>
-                </div>
-                {role === "admin" && (
-                  <span className="w-4 h-4 rounded-full bg-violet-600 text-white flex items-center justify-center text-[10px] font-bold">
-                    ✓
-                  </span>
-                )}
-              </div>
-              <div>
-                <div className="font-bold text-xs sm:text-sm">Admin</div>
-                <div className="text-[10px] sm:text-[11px] opacity-80 leading-tight">Manage portal</div>
-              </div>
-            </button>
+           
           </div>
 
           {/* Google Sign Up Button */}

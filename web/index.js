@@ -50,7 +50,7 @@ app.get('/', (req, res) => {
 });
 
 // User routes
-app.use('/users', userRoutes(users));
+app.use('/users', userRoutes(users, jobs, applications, db));
 // Job routes
 app.use('/jobs', jobRoutes(jobs));
 // Application routes
