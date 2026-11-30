@@ -1,8 +1,10 @@
 import dns from "node:dns";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-import { admin } from "better-auth/plugins"
+import { admin } from "better-auth/plugins";
+
 // Fix querySrv ECONNREFUSED on local ISP DNS
 try {
   dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1"]);
@@ -15,6 +17,9 @@ try {
 
 export const client = new MongoClient(process.env.MONGODB_URI);
 export const db = client.db("HireMedb");
+
+// Temporarily holds validated signup role ('seeker' | 'employer') across hooks before user creation
+const pendingSignupRoles = new Map();
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
@@ -56,6 +61,73 @@ export const auth = betterAuth({
         type: "boolean",
         required: false,
         defaultValue: false,
+      },
+    },
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-up/email" && ctx.body && "role" in ctx.body) {
+        const normalized = String(ctx.body.role || "seeker")
+          .toLowerCase()
+          .trim();
+
+        if (normalized === "admin") {
+          throw new APIError("FORBIDDEN", {
+            message: "Admin role cannot be set during sign up or login.",
+          });
+        }
+
+        const emailKey = String(ctx.body.email || "").toLowerCase().trim();
+        if (emailKey) {
+          pendingSignupRoles.set(
+            emailKey,
+            normalized === "employer" ? "employer" : "seeker"
+          );
+        }
+
+        // Remove role from body so Better Auth's admin() plugin (input: false) allows seeker/employer sign up
+        delete ctx.body.role;
+      }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-up/email" && ctx.body?.email) {
+        pendingSignupRoles.delete(String(ctx.body.email).toLowerCase().trim());
+      }
+    }),
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user, ctx) => {
+          if (ctx?.path?.startsWith("/admin/")) {
+            return { data: user };
+          }
+
+          const emailKey = String(user.email || "").toLowerCase().trim();
+          const requestedFromSignup = emailKey
+            ? pendingSignupRoles.get(emailKey)
+            : undefined;
+          if (emailKey) pendingSignupRoles.delete(emailKey);
+
+          const candidateRole = String(
+            requestedFromSignup || user.role || "seeker"
+          )
+            .toLowerCase()
+            .trim();
+
+          if (candidateRole === "admin") {
+            throw new APIError("FORBIDDEN", {
+              message: "Admin role cannot be set during sign up or login.",
+            });
+          }
+
+          return {
+            data: {
+              ...user,
+              role: candidateRole === "employer" ? "employer" : "seeker",
+            },
+          };
+        },
       },
     },
   },

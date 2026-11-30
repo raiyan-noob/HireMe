@@ -1,11 +1,8 @@
 import React from 'react';
-
-const AdminDashboard = () => {
-    return (
-        <div>
-            
-        </div>
-    );
+import { requireRole } from '@/lib/core/server';
+const AdminDashboard = async ({children}) => {
+   await requireRole('admin');
+    return children;
 };
 
 export default AdminDashboard;

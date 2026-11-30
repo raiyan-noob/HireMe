@@ -8,6 +8,7 @@ import jobRoutes from './routes/jobRoutes.js';
 import appRoutes from './routes/appRoutes.js';
 import savedRoutes from './routes/savedRoutes.js';
 import PayRoutes from './routes/payRoutes.js';
+import { setAuthCollections } from './middleware/verifyToken.js';
 
 // Fix querySrv ECONNREFUSED on local ISP DNS
 try {
@@ -45,6 +46,8 @@ const jobs = db.collection('jobs');
 const applications = db.collection('applications');
 const savedJobs = db.collection('savedJobs');
 const payments = db.collection('payments');
+const sessions = db.collection('session');
+setAuthCollections({ users, sessions, fallbackSessions: db.collection('sessions') });
 app.get('/', (req, res) => {
   res.send('Server is running');
 });

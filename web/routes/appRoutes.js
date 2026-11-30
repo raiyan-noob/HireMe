@@ -1,5 +1,6 @@
 import express from 'express';
 import { ObjectId } from 'mongodb';
+import verifyToken from '../middleware/verifyToken.js';
 const router = express.Router();
 
 const VALID_APPLICATION_STATUSES = [
@@ -17,12 +18,25 @@ const appRoutes = (applications, users, jobs) => {
         try {
             const body = req.body;
             const email = (body.email || '').toLowerCase().trim();
+            const bodyRole = (body.role || '').toLowerCase().trim();
 
-            // Determine applicant's subscription tier from users collection
+            if (bodyRole === 'employer' || bodyRole === 'admin') {
+                return res.status(403).json({
+                    error: `${bodyRole === 'admin' ? 'Admin' : 'Employer'} accounts cannot apply for positions. Please use a job seeker account.`,
+                });
+            }
+
+            // Verify user role & determine applicant's subscription tier from users collection
             let plan = (body.plan || 'normal').toLowerCase();
             if (users && email) {
                 const userDoc = await users.findOne({ email });
                 if (userDoc) {
+                    const userRole = (userDoc.role || 'seeker').toLowerCase();
+                    if (userRole === 'employer' || userRole === 'admin') {
+                        return res.status(403).json({
+                            error: `${userRole === 'admin' ? 'Admin' : 'Employer'} accounts cannot apply for positions. Please use a job seeker account.`,
+                        });
+                    }
                     plan = (userDoc.plan || (userDoc.premium ? 'premium' : userDoc.pro ? 'pro' : 'normal')).toLowerCase();
                 }
             }
@@ -50,7 +64,7 @@ const appRoutes = (applications, users, jobs) => {
     });
 
     // GET /applications - Fetch applications (Recruiters see Premium first, then Pro, then Normal)
-    router.get('/', async (req, res) => {
+    router.get('/', verifyToken, async (req, res) => {
         try {
             const { email, jobId, jobIds, employerEmail } = req.query;
             const query = {};

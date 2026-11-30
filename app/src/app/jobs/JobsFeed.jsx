@@ -24,6 +24,9 @@ export default function JobsFeed({ initialJobs = [], initialQuery = {} }) {
   const searchParams = useSearchParams();
   const { data: session } = useSession();
   const user = session?.user;
+  const userRole = (user?.role || "seeker").toLowerCase();
+  const isRestrictedFromApplying =
+    !!user && (userRole === "employer" || userRole === "admin");
 
   // URL-driven query extraction (Source of truth)
   const urlSearch =
@@ -362,8 +365,12 @@ export default function JobsFeed({ initialJobs = [], initialQuery = {} }) {
     }
 
     const role = (user?.role || "seeker").toLowerCase();
-    if (role === "employer") {
-      showToast("Employer accounts cannot apply for positions. Please use a job seeker account.");
+    if (role === "employer" || role === "admin") {
+      showToast(
+        `${
+          role === "admin" ? "Admin" : "Employer"
+        } accounts cannot apply for positions. Please use a job seeker account.`
+      );
       return;
     }
 
@@ -1028,7 +1035,22 @@ export default function JobsFeed({ initialJobs = [], initialQuery = {} }) {
                   Close
                 </button>
 
-                {selectedJob && appliedJobIds.has(String(selectedJob._id || selectedJob.id)) ? (
+                {isRestrictedFromApplying ? (
+                  <button
+                    type="button"
+                    disabled
+                    title="Only job seeker accounts can apply for positions"
+                    className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700 font-bold text-xs sm:text-sm cursor-not-allowed flex items-center gap-1.5"
+                  >
+                    <svg className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    <span>
+                      {userRole === "admin" ? "Admin Cannot Apply" : "Employer Cannot Apply"}
+                    </span>
+                  </button>
+                ) : selectedJob && appliedJobIds.has(String(selectedJob._id || selectedJob.id)) ? (
                   <button
                     type="button"
                     disabled
