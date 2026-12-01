@@ -47,8 +47,13 @@ async function autoRepairOrphanedAccounts() {
   }
 }
 
+let didRepairOnce = false;
+
 export const GET = async (req) => {
-  await autoRepairOrphanedAccounts();
+  if (!didRepairOnce) {
+    didRepairOnce = true;
+    await autoRepairOrphanedAccounts();
+  }
   return handlers.GET(req);
 };
 
