@@ -16,6 +16,8 @@ const SignUpPage = () => {
   const [password, setPassword] = useState("");
   const [profileImage, setProfileImage] = useState(null);
   const [profileImagePreview, setProfileImagePreview] = useState("");
+  const [profileImageUrl, setProfileImageUrl] = useState("");
+  const [imageUploading, setImageUploading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -26,7 +28,7 @@ const SignUpPage = () => {
 
   useEffect(() => {
     return () => {
-      if (profileImagePreview) {
+      if (profileImagePreview && profileImagePreview.startsWith("blob:")) {
         URL.revokeObjectURL(profileImagePreview);
       }
     };
@@ -34,33 +36,58 @@ const SignUpPage = () => {
 
   const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
-      if (!file) return;
+    if (!file) return;
 
-      const formdata = new FormData();
-      uploadData.append("image", file);
-
-    const imgbbAPI = `https://api.imgbb.com/1/upload?key=${process.env.IMGBB_API_KEY}`;
-    
-    const res = await fetch(imgbbAPI, {
-      method: "POST",
-      body: formdata,
-    });
-    const data = await res.json();
-    const imageUrl = data?.data?.url;
-    
-    if (imageUrl) {
-      setProfileImage(file);
-      setProfileImagePreview(imageUrl);
+    setErrorMessage("");
+    if (profileImagePreview && profileImagePreview.startsWith("blob:")) {
+      URL.revokeObjectURL(profileImagePreview);
     }
 
+    const localPreview = URL.createObjectURL(file);
+    setProfileImage(file);
+    setProfileImagePreview(localPreview);
+    setProfileImageUrl("");
+    setImageUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const res = await fetch("/api/upload-image", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error || "Failed to upload profile image.");
+      }
+
+      URL.revokeObjectURL(localPreview);
+      setProfileImagePreview(data.url);
+      setProfileImageUrl(data.url);
+    } catch (err) {
+      console.error("Profile image upload error:", err);
+      URL.revokeObjectURL(localPreview);
+      setProfileImage(null);
+      setProfileImagePreview("");
+      setProfileImageUrl("");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setErrorMessage(err.message || "Failed to upload profile image.");
+    } finally {
+      setImageUploading(false);
+    }
   };
 
   const handleRemoveImage = () => {
-    if (profileImagePreview) {
+    if (profileImagePreview && profileImagePreview.startsWith("blob:")) {
       URL.revokeObjectURL(profileImagePreview);
     }
     setProfileImage(null);
     setProfileImagePreview("");
+    setProfileImageUrl("");
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -98,7 +125,7 @@ const SignUpPage = () => {
 
     try {
       const res = await authClient.signUp.email({
-        image: profileImagePreview,
+        image: profileImageUrl || undefined,
         name: fullName,
         email: email,
         password: password,
@@ -417,14 +444,18 @@ const SignUpPage = () => {
                 </div>
                 <div className="flex-1 min-w-0 text-left">
                   <p className="text-xs font-semibold text-slate-700 dark:text-zinc-200 truncate">
-                    {profileImage ? profileImage.name : "Upload image from device"}
+                    {imageUploading
+                      ? "Uploading image..."
+                      : profileImage
+                      ? profileImage.name
+                      : "Upload image from device"}
                   </p>
                   <p className="text-[11px] text-slate-400 dark:text-zinc-500">
-                    PNG, JPG, or WEBP
+                    {imageUploading ? "Please wait a moment" : "PNG, JPG, or WEBP"}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {profileImagePreview && (
+                  {profileImagePreview && !imageUploading && (
                     <button
                       type="button"
                       onClick={handleRemoveImage}
@@ -435,10 +466,11 @@ const SignUpPage = () => {
                   )}
                   <button
                     type="button"
+                    disabled={imageUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-700 border border-slate-200 dark:border-zinc-600 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-600 transition-colors shadow-xs cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-700 border border-slate-200 dark:border-zinc-600 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-600 transition-colors shadow-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    {profileImagePreview ? "Change" : "Choose"}
+                    {imageUploading ? "Uploading..." : profileImagePreview ? "Change" : "Choose"}
                   </button>
                 </div>
               </div>
@@ -643,7 +675,7 @@ const SignUpPage = () => {
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || imageUploading}
                 className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-500 hover:via-indigo-500 hover:to-violet-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? (
