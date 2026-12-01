@@ -3,10 +3,19 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 
 export const getSession = async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-  return session;
+  const reqHeaders = await headers();
+  try {
+    return await auth.api.getSession({ headers: reqHeaders });
+  } catch (firstErr) {
+    console.warn("Transient session lookup error, retrying once:", firstErr?.message || firstErr);
+    await new Promise((r) => setTimeout(r, 250));
+    try {
+      return await auth.api.getSession({ headers: reqHeaders });
+    } catch (retryErr) {
+      console.error("Session lookup failed after retry:", retryErr?.message || retryErr);
+      return null;
+    }
+  }
 };
 
 export const authFetch = async(api) => {

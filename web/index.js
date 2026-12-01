@@ -10,14 +10,16 @@ import savedRoutes from './routes/savedRoutes.js';
 import PayRoutes from './routes/payRoutes.js';
 import { setAuthCollections } from './middleware/verifyToken.js';
 
-// Fix querySrv ECONNREFUSED on local ISP DNS
-try {
-  dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1', '1.0.0.1']);
-  if (dns.setDefaultResultOrder) {
-    dns.setDefaultResultOrder('ipv4first');
+// Fix querySrv ECONNREFUSED on local ISP DNS (only outside Vercel cloud containers)
+if (!process.env.VERCEL) {
+  try {
+    dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1', '1.0.0.1']);
+    if (dns.setDefaultResultOrder) {
+      dns.setDefaultResultOrder('ipv4first');
+    }
+  } catch (e) {
+    console.warn('Could not set DNS servers:', e);
   }
-} catch (e) {
-  console.warn('Could not set DNS servers:', e);
 }
 
 const app = express();
@@ -34,7 +36,19 @@ app.use(express.json());
 app.use(cors(corsOptions));
 app.options('/{*path}', cors(corsOptions));
 
-const client = new MongoClient(`mongodb+srv://${process.env.DB_USERNAME}:${process.env.DB_PASSWORD}@cluster0.hffrouf.mongodb.net/`);
+const mongoUri =
+  process.env.MONGODB_URI ||
+  `mongodb+srv://${process.env.DB_USERNAME}:${process.env.DB_PASSWORD}@cluster0.hffrouf.mongodb.net/`;
+
+const globalForMongo = globalThis;
+const client =
+  globalForMongo.__hiremeWebMongoClient ||
+  (globalForMongo.__hiremeWebMongoClient = new MongoClient(mongoUri, {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 8000,
+    connectTimeoutMS: 8000,
+    socketTimeoutMS: 20000,
+  }));
 
 export async function connectToMongoDB() {
   try {
@@ -42,12 +56,13 @@ export async function connectToMongoDB() {
     console.log("You successfully connected to MongoDB!");
     return client;
   } catch (err) {
-    console.dir(err);
+    console.error("MongoDB connection error:", err?.message || err);
+    return client;
   }
 }
 
 const connectedClient = await connectToMongoDB();
-const db= connectedClient.db('HireMedb');
+const db = (connectedClient || client).db('HireMedb');
 const users = db.collection('user');
 const jobs = db.collection('jobs');
 const applications = db.collection('applications');

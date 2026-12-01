@@ -5,14 +5,16 @@ import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { admin } from "better-auth/plugins";
 
-// Fix querySrv ECONNREFUSED on local ISP DNS
-try {
-  dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1"]);
-  if (dns.setDefaultResultOrder) {
-    dns.setDefaultResultOrder("ipv4first");
+// Fix querySrv ECONNREFUSED on local ISP DNS (only outside Vercel cloud containers)
+if (!process.env.VERCEL) {
+  try {
+    dns.setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1"]);
+    if (dns.setDefaultResultOrder) {
+      dns.setDefaultResultOrder("ipv4first");
+    }
+  } catch (e) {
+    console.warn("Could not set DNS servers:", e);
   }
-} catch (e) {
-  console.warn("Could not set DNS servers:", e);
 }
 
 const mongoUri =
@@ -25,7 +27,17 @@ if (!process.env.MONGODB_URI && process.env.NODE_ENV === "production") {
   console.warn("MONGODB_URI is not set in environment variables.");
 }
 
-export const client = new MongoClient(mongoUri);
+const mongoOptions = {
+  maxPoolSize: 10,
+  serverSelectionTimeoutMS: 8000,
+  connectTimeoutMS: 8000,
+  socketTimeoutMS: 20000,
+};
+
+const globalForMongo = globalThis;
+export const client =
+  globalForMongo.__hiremeAuthMongoClient ||
+  (globalForMongo.__hiremeAuthMongoClient = new MongoClient(mongoUri, mongoOptions));
 export const db = client.db("HireMedb");
 
 // Temporarily holds validated signup role ('seeker' | 'employer') across hooks before user creation
