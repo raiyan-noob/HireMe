@@ -247,16 +247,7 @@ const Navbar = () => {
             </Link>
 
             {/* Hiring Pill Indicator */}
-            <div
-              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ml-2 border transition-colors ${
-                isDark
-                  ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
-                  : "bg-blue-50 text-blue-600 border-blue-200"
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-              2.5k+ Live Jobs
-            </div>
+            
           </div>
 
           {/* Center Navigation Links (Desktop) */}

@@ -124,11 +124,7 @@ const Footer = () => {
               Platform
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link href="/SignUp" className="text-slate-600 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-                  Create Account
-                </Link>
-              </li>
+              
               <li>
                 <Link href="/dashboard/employer/create-job" className="text-slate-600 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                   Post a Job
