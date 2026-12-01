@@ -1,7 +1,7 @@
 import express from 'express';
 import { ObjectId } from 'mongodb';
 import Stripe from 'stripe';
-import { verifyToken, verifySeeker } from '../middleware/verifyToken.js';
+import { verifyToken, verifySeeker, verifyAdmin } from '../middleware/verifyToken.js';
 
 const router = express.Router();
 
@@ -286,6 +286,25 @@ const PayRoutes = (payments, users, applications) => {
       return res.json(history);
     } catch (error) {
       console.error('Error fetching billing history:', error);
+      return res.status(500).json({ error: 'Internal Server Error' });
+    }
+  });
+
+  // GET /payments - Admin fetches all verified payment transactions across the platform
+  router.get('/', verifyToken, verifyAdmin, async (req, res) => {
+    try {
+      if (!payments) {
+        return res.json([]);
+      }
+
+      const allPayments = await payments
+        .find({})
+        .sort({ verifiedAt: -1, _id: -1 })
+        .toArray();
+
+      return res.json(allPayments);
+    } catch (error) {
+      console.error('Error fetching all payments:', error);
       return res.status(500).json({ error: 'Internal Server Error' });
     }
   });

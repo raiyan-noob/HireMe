@@ -94,12 +94,16 @@ export const updateJob = async (jobId, jobData) => {
 };
 
 export const getJobs = async (query = "") => {
+  const authHeaders = await getAuthHeaders();
   const url = new URL(`${Base_URL}/jobs`);
   if (query) {
     url.search = query;
   }
   const response = await fetch(url, {
     cache: "no-store",
+    headers: {
+      ...authHeaders,
+    },
   });
 
   if (!response.ok) {

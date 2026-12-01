@@ -70,7 +70,8 @@ const jobRoutes = (jobs) => {
             }
 
             const userEmail = (req.user?.email || '').toLowerCase().trim();
-            if (existingJob.employerEmail && existingJob.employerEmail.toLowerCase().trim() !== userEmail) {
+            const userRole = (req.user?.role || '').toLowerCase().trim();
+            if (userRole !== 'admin' && existingJob.employerEmail && existingJob.employerEmail.toLowerCase().trim() !== userEmail) {
                 return res.status(403).json({ error: 'Forbidden: You can only update your own posted jobs' });
             }
 
@@ -90,11 +91,11 @@ const jobRoutes = (jobs) => {
         }
     };
 
-    router.patch('/:id', verifyToken, verifyEmployer, handleUpdateJob);
-    router.put('/:id', verifyToken, verifyEmployer, handleUpdateJob);
+    router.patch('/:id', verifyToken, verifyAdminOrEmployer, handleUpdateJob);
+    router.put('/:id', verifyToken, verifyAdminOrEmployer, handleUpdateJob);
 
-    // DELETE /jobs/:id - Delete a job by ID (Employer owner only)
-    router.delete('/:id', verifyToken, verifyEmployer, async (req, res) => {
+    // DELETE /jobs/:id - Delete a job by ID (Admin or Employer owner)
+    router.delete('/:id', verifyToken, verifyAdminOrEmployer, async (req, res) => {
         try {
             const id = req.params.id;
             if (!ObjectId.isValid(id)) {
@@ -107,7 +108,8 @@ const jobRoutes = (jobs) => {
             }
 
             const userEmail = (req.user?.email || '').toLowerCase().trim();
-            if (existingJob.employerEmail && existingJob.employerEmail.toLowerCase().trim() !== userEmail) {
+            const userRole = (req.user?.role || '').toLowerCase().trim();
+            if (userRole !== 'admin' && existingJob.employerEmail && existingJob.employerEmail.toLowerCase().trim() !== userEmail) {
                 return res.status(403).json({ error: 'Forbidden: You can only delete your own posted jobs' });
             }
 

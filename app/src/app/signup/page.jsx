@@ -1,18 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
 const SignUpPage = () => {
   const router = useRouter();
+  const fileInputRef = useRef(null);
   const [role, setRole] = useState("seeker"); // "seeker" | "employer" | "admin"
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [adminCode, setAdminCode] = useState("");
   const [password, setPassword] = useState("");
+  const [profileImage, setProfileImage] = useState(null);
+  const [profileImagePreview, setProfileImagePreview] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -20,6 +23,48 @@ const SignUpPage = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (profileImagePreview) {
+        URL.revokeObjectURL(profileImagePreview);
+      }
+    };
+  }, [profileImagePreview]);
+
+  const handleImageChange = async (e) => {
+    const file = e.target.files?.[0];
+      if (!file) return;
+
+      const formdata = new FormData();
+      uploadData.append("image", file);
+
+    const imgbbAPI = `https://api.imgbb.com/1/upload?key=${process.env.IMGBB_API_KEY}`;
+    
+    const res = await fetch(imgbbAPI, {
+      method: "POST",
+      body: formdata,
+    });
+    const data = await res.json();
+    const imageUrl = data?.data?.url;
+    
+    if (imageUrl) {
+      setProfileImage(file);
+      setProfileImagePreview(imageUrl);
+    }
+
+  };
+
+  const handleRemoveImage = () => {
+    if (profileImagePreview) {
+      URL.revokeObjectURL(profileImagePreview);
+    }
+    setProfileImage(null);
+    setProfileImagePreview("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   // Smooth mouse-following spotlight tracking
   const handleMouseMove = (e) => {
@@ -53,6 +98,7 @@ const SignUpPage = () => {
 
     try {
       const res = await authClient.signUp.email({
+        image: profileImagePreview,
         name: fullName,
         email: email,
         password: password,
@@ -335,7 +381,69 @@ const SignUpPage = () => {
 
           {/* Registration Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            
+
+            {/* Profile Photo Upload (Placeholder - device selection only) */}
+            <div>
+              <label
+                htmlFor="profileImage"
+                className="block text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5 text-left"
+              >
+                Profile Photo <span className="text-[10px] font-normal text-slate-400 dark:text-zinc-500 lowercase">(optional)</span>
+              </label>
+              <input
+                ref={fileInputRef}
+                id="profileImage"
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                className="hidden"
+              />
+              <div className="flex items-center gap-3.5 p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-dashed border-slate-300 dark:border-zinc-700 hover:border-blue-400 dark:hover:border-blue-500 transition-colors">
+                <div className="w-12 h-12 rounded-xl bg-slate-200/80 dark:bg-zinc-700/80 flex items-center justify-center shrink-0 overflow-hidden border border-slate-200 dark:border-zinc-600">
+                  {profileImagePreview ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={profileImagePreview}
+                      alt="Profile preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <svg className="w-5 h-5 text-slate-400 dark:text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="3" y="3" width="18" height="18" rx="3" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <path d="m21 15-5-5L5 21" />
+                    </svg>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 text-left">
+                  <p className="text-xs font-semibold text-slate-700 dark:text-zinc-200 truncate">
+                    {profileImage ? profileImage.name : "Upload image from device"}
+                  </p>
+                  <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                    PNG, JPG, or WEBP
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {profileImagePreview && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveImage}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-700 border border-slate-200 dark:border-zinc-600 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-600 transition-colors shadow-xs cursor-pointer"
+                  >
+                    {profileImagePreview ? "Change" : "Choose"}
+                  </button>
+                </div>
+              </div>
+            </div>
+
             {/* Full Name */}
             <div>
               <label

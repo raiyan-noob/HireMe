@@ -124,3 +124,41 @@ export const getUsersPremiumById = async (userId) => {
   const res = await fetch(`${Base_URL}/users/${userId}/premium`);
   return res.json();
 };
+
+export const getMyProfile = async () => {
+  const authHeaders = await getAuthHeaders();
+  const response = await fetch(`${Base_URL}/users/me`, {
+    cache: "no-store",
+    credentials: "include",
+    headers: {
+      ...authHeaders,
+    },
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err?.error || `Server returned error (${response.status})`);
+  }
+
+  return await response.json();
+};
+
+export const updateMyProfile = async (profileData) => {
+  const authHeaders = await getAuthHeaders();
+  const response = await fetch(`${Base_URL}/users/me`, {
+    method: "PATCH",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders,
+    },
+    body: JSON.stringify(profileData),
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err?.error || `Server returned error (${response.status})`);
+  }
+
+  return await response.json();
+};

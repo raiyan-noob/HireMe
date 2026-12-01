@@ -86,3 +86,25 @@ export const getBillingHistory = async (email) => {
     return [];
   }
 };
+
+export const getAllPayments = async () => {
+  try {
+    const authHeaders = await getAuthHeaders();
+    const response = await fetch(`${Base_URL}/payments`, {
+      cache: "no-store",
+      credentials: "include",
+      headers: {
+        ...authHeaders,
+      },
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err?.error || `Server returned error (${response.status})`);
+    }
+    return await response.json();
+  } catch (err) {
+    console.error("Error fetching platform payments:", err);
+    throw err;
+  }
+};

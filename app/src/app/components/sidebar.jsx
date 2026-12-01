@@ -139,6 +139,19 @@ export default function Sidebar() {
   const navConfigs = {
     seeker: [
       {
+        name: "Overview",
+        href: "/dashboard/seeker",
+        exact: true,
+        icon: (
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect width="7" height="9" x="3" y="3" rx="1" />
+            <rect width="7" height="5" x="14" y="3" rx="1" />
+            <rect width="7" height="9" x="14" y="12" rx="1" />
+            <rect width="7" height="5" x="3" y="16" rx="1" />
+          </svg>
+        ),
+      },
+      {
         name: "Jobs",
         href: "/jobs",
         exact: true,
@@ -183,6 +196,16 @@ export default function Sidebar() {
         ),
       },
       {
+        name: "Profile",
+        href: "/dashboard/seeker/profile",
+        icon: (
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M20 21a8 8 0 1 0-16 0" />
+          </svg>
+        ),
+      },
+      {
         name: "Settings",
         href: "/dashboard/seeker/settings",
         icon: (
@@ -195,6 +218,19 @@ export default function Sidebar() {
     ],
 
     employer: [
+      {
+        name: "Overview",
+        href: "/dashboard/employer",
+        exact: true,
+        icon: (
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect width="7" height="9" x="3" y="3" rx="1" />
+            <rect width="7" height="5" x="14" y="3" rx="1" />
+            <rect width="7" height="9" x="14" y="12" rx="1" />
+            <rect width="7" height="5" x="3" y="16" rx="1" />
+          </svg>
+        ),
+      },
       {
         name: "Create Job",
         href: "/dashboard/employer/create-job",
@@ -251,6 +287,19 @@ export default function Sidebar() {
 
     admin: [
       {
+        name: "Overview",
+        href: "/dashboard/admin",
+        exact: true,
+        icon: (
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect width="7" height="9" x="3" y="3" rx="1" />
+            <rect width="7" height="5" x="14" y="3" rx="1" />
+            <rect width="7" height="9" x="14" y="12" rx="1" />
+            <rect width="7" height="5" x="3" y="16" rx="1" />
+          </svg>
+        ),
+      },
+      {
         name: "Users",
         href: "/dashboard/admin/users",
         exact: true,
@@ -298,6 +347,16 @@ export default function Sidebar() {
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="12" x2="12" y1="2" y2="22" />
             <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+        ),
+      },
+      {
+        name: "Admin Profile",
+        href: "/dashboard/admin/profile",
+        icon: (
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M20 21a8 8 0 1 0-16 0" />
           </svg>
         ),
       },

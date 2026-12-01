@@ -18,6 +18,30 @@ const buildIdQuery = (id) => {
   };
 };
 
+const ALLOWED_SELF_PROFILE_FIELDS = [
+  'name',
+  'companyName',
+  'headline',
+  'bio',
+  'location',
+  'website',
+  'phone',
+  'industry',
+  'companySize',
+  'foundedYear',
+  'skills',
+  'experience',
+  'education',
+  'resumeSummary',
+  'resumeFileName',
+  'portfolioUrl',
+  'linkedinUrl',
+  'githubUrl',
+  'preferences',
+  'adminNotes',
+  'department',
+];
+
 const sanitizeUser = (u, jobCountMap, appCountMap) => {
   const idStr = u._id ? u._id.toString() : String(u.id || '');
   const emailKey = (u.email || '').toLowerCase().trim();
@@ -37,6 +61,25 @@ const sanitizeUser = (u, jobCountMap, appCountMap) => {
     pro: !!u.pro || plan === 'pro',
     premium: !!u.premium || plan === 'premium',
     companyName: u.companyName || '',
+    headline: u.headline || '',
+    bio: u.bio || '',
+    location: u.location || '',
+    website: u.website || '',
+    phone: u.phone || '',
+    industry: u.industry || '',
+    companySize: u.companySize || '',
+    foundedYear: u.foundedYear || '',
+    skills: Array.isArray(u.skills) ? u.skills : [],
+    experience: u.experience || '',
+    education: u.education || '',
+    resumeSummary: u.resumeSummary || '',
+    resumeFileName: u.resumeFileName || '',
+    portfolioUrl: u.portfolioUrl || '',
+    linkedinUrl: u.linkedinUrl || '',
+    githubUrl: u.githubUrl || '',
+    preferences: u.preferences && typeof u.preferences === 'object' ? u.preferences : {},
+    adminNotes: u.adminNotes || '',
+    department: u.department || '',
     emailVerified: !!u.emailVerified,
     createdAt: u.createdAt || null,
     updatedAt: u.updatedAt || null,
@@ -46,7 +89,57 @@ const sanitizeUser = (u, jobCountMap, appCountMap) => {
 };
 
 const userRoutes = (users, jobs, applications, db) => {
-  // All /users routes require authenticated Admin
+  // GET /users/me - Authenticated user fetches their own profile
+  router.get('/me', verifyToken, async (req, res) => {
+    try {
+      const me = await users.findOne({ _id: req.user._id }, { projection: { password: 0 } });
+      if (!me) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      res.json(sanitizeUser(me, new Map(), new Map()));
+    } catch (err) {
+      console.error('Error fetching current user profile:', err);
+      res.status(500).json({ error: 'Internal Server Error' });
+    }
+  });
+
+  // PATCH /users/me - Authenticated user updates safe profile fields only (never role/plan/email)
+  router.patch('/me', verifyToken, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const updateFields = {
+        updatedAt: new Date(),
+      };
+
+      for (const field of ALLOWED_SELF_PROFILE_FIELDS) {
+        if (body[field] !== undefined) {
+          if (field === 'skills') {
+            updateFields.skills = Array.isArray(body.skills)
+              ? body.skills.map((s) => String(s).trim()).filter(Boolean)
+              : [];
+          } else if (field === 'preferences') {
+            updateFields.preferences =
+              body.preferences && typeof body.preferences === 'object' ? body.preferences : {};
+          } else {
+            updateFields[field] = String(body[field]).trim();
+          }
+        }
+      }
+
+      await users.updateOne({ _id: req.user._id }, { $set: updateFields });
+      const updated = await users.findOne({ _id: req.user._id }, { projection: { password: 0 } });
+
+      res.json({
+        message: 'Profile updated successfully',
+        user: sanitizeUser(updated, new Map(), new Map()),
+      });
+    } catch (err) {
+      console.error('Error updating current user profile:', err);
+      res.status(500).json({ error: 'Internal Server Error' });
+    }
+  });
+
+  // All remaining /users routes require authenticated Admin
   router.use(verifyToken, verifyAdmin);
 
   // GET /users - Fetch all users with optional search, role, and plan filters

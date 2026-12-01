@@ -86,9 +86,9 @@ export default function JobsFeed({ initialJobs = [], initialQuery = {} }) {
   // Applied Jobs tracking (to hide applied jobs from the browse jobs feed)
   const [appliedJobIds, setAppliedJobIds] = useState(new Set());
 
-  // Fetch user's applied and saved jobs when user session loads
+  // Fetch user's applied and saved jobs when seeker session loads
   useEffect(() => {
-    if (!user?.email) return;
+    if (!user?.email || isRestrictedFromApplying) return;
 
     let isMounted = true;
 
@@ -125,11 +125,16 @@ export default function JobsFeed({ initialJobs = [], initialQuery = {} }) {
     return () => {
       isMounted = false;
     };
-  }, [user?.email]);
+  }, [user?.email, isRestrictedFromApplying]);
 
   const handleToggleSave = async (job) => {
     if (!user) {
       showToast("Please log in to save jobs.");
+      return;
+    }
+
+    if (isRestrictedFromApplying) {
+      showToast("Only job seeker accounts can save jobs.");
       return;
     }
 

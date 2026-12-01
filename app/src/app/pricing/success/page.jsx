@@ -1,12 +1,12 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { stripe } from '@/lib/stripe';
 import { paymentVerify } from '@/lib/actions/payment';
 import { getSession } from '@/lib/core/server';
 
-export default async function SuccessPage({ searchParams }) {
-  const { session_id } = await searchParams;
+async function SuccessContent({ searchParamsPromise }) {
+  const { session_id } = await searchParamsPromise;
 
   if (!session_id) {
     return redirect('/pricing');
@@ -232,5 +232,19 @@ export default async function SuccessPage({ searchParams }) {
         )}
       </div>
     </div>
+  );
+}
+
+export default function SuccessPage({ searchParams }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-zinc-950">
+          <div className="w-9 h-9 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
+        </div>
+      }
+    >
+      <SuccessContent searchParamsPromise={searchParams} />
+    </Suspense>
   );
 }
