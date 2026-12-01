@@ -15,20 +15,35 @@ try {
   console.warn("Could not set DNS servers:", e);
 }
 
-export const client = new MongoClient(process.env.MONGODB_URI);
+const mongoUri =
+  process.env.MONGODB_URI ||
+  (process.env.DB_USERNAME && process.env.DB_PASSWORD
+    ? `mongodb+srv://${process.env.DB_USERNAME}:${process.env.DB_PASSWORD}@cluster0.hffrouf.mongodb.net/`
+    : "mongodb://127.0.0.1:27017");
+
+if (!process.env.MONGODB_URI && process.env.NODE_ENV === "production") {
+  console.warn("MONGODB_URI is not set in environment variables.");
+}
+
+export const client = new MongoClient(mongoUri);
 export const db = client.db("HireMedb");
 
 // Temporarily holds validated signup role ('seeker' | 'employer') across hooks before user creation
 const pendingSignupRoles = new Map();
 
 export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  baseURL:
+    process.env.BETTER_AUTH_URL ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins: [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "http://localhost:3001",
     "http://127.0.0.1:3001",
+    ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
+    ...(process.env.NEXT_PUBLIC_BETTER_AUTH_URL ? [process.env.NEXT_PUBLIC_BETTER_AUTH_URL] : []),
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
   ],
   account: {
     accountLinking: {
