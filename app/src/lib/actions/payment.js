@@ -1,4 +1,21 @@
+import { authClient } from "@/lib/auth-client";
+
 const Base_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+
+const getAuthHeaders = async () => {
+  try {
+    if (typeof window !== "undefined") {
+      const sessionRes = await authClient.getSession();
+      const token = sessionRes?.data?.session?.token;
+      if (token) {
+        return { Authorization: `Bearer ${token}` };
+      }
+    }
+  } catch (err) {
+    console.warn("Failed to retrieve session token:", err);
+  }
+  return {};
+};
 
 export const paymentVerify = async (paymentData) => {
   try {
@@ -35,8 +52,12 @@ export const paymentVerify = async (paymentData) => {
 export const getUserPlanStatus = async (email) => {
   if (!email) return null;
   try {
+    const authHeaders = await getAuthHeaders();
     const response = await fetch(`${Base_URL}/payments/status/${encodeURIComponent(email)}`, {
       cache: "no-store",
+      headers: {
+        ...authHeaders,
+      },
     });
 
     if (!response.ok) return null;
@@ -50,8 +71,12 @@ export const getUserPlanStatus = async (email) => {
 export const getBillingHistory = async (email) => {
   if (!email) return [];
   try {
+    const authHeaders = await getAuthHeaders();
     const response = await fetch(`${Base_URL}/payments/history/${encodeURIComponent(email)}`, {
       cache: "no-store",
+      headers: {
+        ...authHeaders,
+      },
     });
 
     if (!response.ok) return [];

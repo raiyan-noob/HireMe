@@ -1,6 +1,7 @@
 import express from 'express';
 import { ObjectId } from 'mongodb';
 import Stripe from 'stripe';
+import { verifyToken, verifySeeker } from '../middleware/verifyToken.js';
 
 const router = express.Router();
 
@@ -221,11 +222,16 @@ const PayRoutes = (payments, users, applications) => {
   });
 
   // GET /payments/status/:email - Fetch a candidate's current plan and active facilities
-  router.get('/status/:email', async (req, res) => {
+  router.get('/status/:email', verifyToken, verifySeeker, async (req, res) => {
     try {
       const email = req.params.email;
       if (!email) {
         return res.status(400).json({ error: 'Email parameter required' });
+      }
+
+      const authEmail = (req.user?.email || '').toLowerCase().trim();
+      if (email.toLowerCase().trim() !== authEmail) {
+        return res.status(403).json({ error: 'Forbidden: You can only view your own subscription status' });
       }
 
       const user = await users.findOne({ email: email.toLowerCase().trim() });
@@ -256,11 +262,16 @@ const PayRoutes = (payments, users, applications) => {
   });
 
   // GET /payments/history/:email - Fetch candidate payment transaction history
-  router.get('/history/:email', async (req, res) => {
+  router.get('/history/:email', verifyToken, verifySeeker, async (req, res) => {
     try {
       const email = req.params.email;
       if (!email) {
         return res.status(400).json({ error: 'Email parameter required' });
+      }
+
+      const authEmail = (req.user?.email || '').toLowerCase().trim();
+      if (email.toLowerCase().trim() !== authEmail) {
+        return res.status(403).json({ error: 'Forbidden: You can only view your own payment history' });
       }
 
       if (!payments) {

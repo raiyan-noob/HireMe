@@ -1,23 +1,51 @@
 import React, { Suspense } from "react";
-import { getJobs } from "@/lib/actions/jobs";
+import { db } from "@/lib/auth";
 import JobsFeed from "./JobsFeed";
 
 async function JobsContent({ searchParamsPromise }) {
   const search = await searchParamsPromise;
-  const urlSearch = new URLSearchParams(search || {});
-  const query = urlSearch.toString();
+  const queryObj = search || {};
 
   let jobs = [];
   try {
-    const fetched = await getJobs(query);
-    if (Array.isArray(fetched) && fetched.length > 0) {
-      jobs = fetched;
+    const mongoQuery = {};
+    if (queryObj.email) mongoQuery.employerEmail = queryObj.email;
+    if (queryObj.category && queryObj.category !== "All") {
+      mongoQuery.category = queryObj.category;
     }
+    const wp = queryObj.workplaceType || queryObj.workplace;
+    if (wp && wp !== "All") {
+      mongoQuery.workplaceType = { $regex: new RegExp(`^${wp}$`, "i") };
+    }
+    if (queryObj.employmentType && queryObj.employmentType !== "All") {
+      mongoQuery.employmentType = queryObj.employmentType;
+    }
+    const searchTerm = queryObj.search || queryObj.title || queryObj.q;
+    if (searchTerm) {
+      mongoQuery.$or = [
+        { jobTitle: { $regex: searchTerm, $options: "i" } },
+        { companyName: { $regex: searchTerm, $options: "i" } },
+        { skills: { $regex: searchTerm, $options: "i" } },
+        { location: { $regex: searchTerm, $options: "i" } },
+        { category: { $regex: searchTerm, $options: "i" } },
+      ];
+    }
+
+    const rawJobs = await db
+      .collection("jobs")
+      .find(mongoQuery)
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    jobs = rawJobs.map((j) => ({
+      ...j,
+      _id: j._id ? j._id.toString() : undefined,
+    }));
   } catch (error) {
-    console.warn("Backend fetch failed:", error?.message);
+    console.warn("Jobs fetch failed:", error?.message);
   }
 
-  return <JobsFeed initialJobs={jobs} initialQuery={search || {}} />;
+  return <JobsFeed initialJobs={jobs} initialQuery={queryObj} />;
 }
 
 export default function JobPage({ searchParams }) {

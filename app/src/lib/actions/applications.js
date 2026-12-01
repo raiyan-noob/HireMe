@@ -45,8 +45,8 @@ export const getApplications = async (email = "") => {
   try {
     const authHeaders = await getAuthHeaders();
     const url = email
-      ? `${Base_URL}/applications?email=${encodeURIComponent(email)}`
-      : `${Base_URL}/applications`;
+      ? `${Base_URL}/applications/my?email=${encodeURIComponent(email)}`
+      : `${Base_URL}/applications/my`;
 
     const response = await fetch(url, {
       cache: "no-store",

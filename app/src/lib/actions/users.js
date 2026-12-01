@@ -1,7 +1,25 @@
+import { authClient } from "@/lib/auth-client";
+
 const Base_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+
+const getAuthHeaders = async () => {
+  try {
+    if (typeof window !== "undefined") {
+      const sessionRes = await authClient.getSession();
+      const token = sessionRes?.data?.session?.token;
+      if (token) {
+        return { Authorization: `Bearer ${token}` };
+      }
+    }
+  } catch (err) {
+    console.warn("Failed to retrieve session token:", err);
+  }
+  return {};
+};
 
 export const getUsers = async (params = {}) => {
   try {
+    const authHeaders = await getAuthHeaders();
     const url = new URL(`${Base_URL}/users`);
     if (params.search) url.searchParams.append("search", params.search);
     if (params.role && params.role !== "all") url.searchParams.append("role", params.role);
@@ -9,6 +27,9 @@ export const getUsers = async (params = {}) => {
 
     const response = await fetch(url.toString(), {
       cache: "no-store",
+      headers: {
+        ...authHeaders,
+      },
     });
 
     if (!response.ok) {
@@ -25,10 +46,12 @@ export const getUsers = async (params = {}) => {
 
 export const updateUserRole = async (userId, role) => {
   try {
+    const authHeaders = await getAuthHeaders();
     const response = await fetch(`${Base_URL}/users/${userId}/role`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
+        ...authHeaders,
       },
       body: JSON.stringify({ role }),
     });
@@ -47,10 +70,12 @@ export const updateUserRole = async (userId, role) => {
 
 export const updateUser = async (userId, userData) => {
   try {
+    const authHeaders = await getAuthHeaders();
     const response = await fetch(`${Base_URL}/users/${userId}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
+        ...authHeaders,
       },
       body: JSON.stringify(userData),
     });
@@ -69,10 +94,12 @@ export const updateUser = async (userId, userData) => {
 
 export const deleteUser = async (userId) => {
   try {
+    const authHeaders = await getAuthHeaders();
     const response = await fetch(`${Base_URL}/users/${userId}`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
+        ...authHeaders,
       },
     });
 

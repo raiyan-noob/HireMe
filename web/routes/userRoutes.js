@@ -1,5 +1,6 @@
 import express from 'express';
 import { ObjectId } from 'mongodb';
+import { verifyToken, verifyAdmin } from '../middleware/verifyToken.js';
 
 const router = express.Router();
 
@@ -45,6 +46,9 @@ const sanitizeUser = (u, jobCountMap, appCountMap) => {
 };
 
 const userRoutes = (users, jobs, applications, db) => {
+  // All /users routes require authenticated Admin
+  router.use(verifyToken, verifyAdmin);
+
   // GET /users - Fetch all users with optional search, role, and plan filters
   router.get('/', async (req, res) => {
     try {
