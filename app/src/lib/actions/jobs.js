@@ -1,6 +1,20 @@
 import { authClient } from "@/lib/auth-client";
 
-const Base_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+const Base_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000").replace(/\/+$/, "");
+
+const getBackendBaseUrl = () => {
+  if (
+    typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1" &&
+    Base_URL.includes("localhost")
+  ) {
+    throw new Error(
+      "Backend URL is still pointing to localhost. Set NEXT_PUBLIC_BACKEND_URL in Vercel Environment Variables and redeploy the client."
+    );
+  }
+  return Base_URL;
+};
 
 const getAuthHeaders = async () => {
   try {
@@ -18,8 +32,9 @@ const getAuthHeaders = async () => {
 };
 
 export const createJob = async (jobData) => {
+  const baseUrl = getBackendBaseUrl();
   const authHeaders = await getAuthHeaders();
-  const response = await fetch(`${Base_URL}/jobs`, {
+  const response = await fetch(`${baseUrl}/jobs`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

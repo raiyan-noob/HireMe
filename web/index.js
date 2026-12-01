@@ -24,8 +24,15 @@ const app = express();
 const port = process.env.PORT || 5000;
 
 //middleware
+const corsOptions = {
+  origin: true,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
 app.use(express.json());
-app.use(cors({ origin: true, credentials: true }));
+app.use(cors(corsOptions));
+app.options('/{*path}', cors(corsOptions));
 
 const client = new MongoClient(`mongodb+srv://${process.env.DB_USERNAME}:${process.env.DB_PASSWORD}@cluster0.hffrouf.mongodb.net/`);
 

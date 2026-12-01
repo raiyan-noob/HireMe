@@ -1,6 +1,6 @@
 import { authClient } from "@/lib/auth-client";
 
-const Base_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
+const Base_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000").replace(/\/+$/, "");
 
 const getAuthHeaders = async () => {
   try {
